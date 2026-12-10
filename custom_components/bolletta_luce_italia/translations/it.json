@@ -2,19 +2,31 @@
   "title": "Bolletta Luce Italia",
   "config": {
     "step": {
+      "contract": {
+        "title": "Contratto e decorrenza — 1/6",
+        "description": "Indica fornitore, offerta e data dalla quale applicare questi parametri. Una decorrenza futura non modifica il contratto attivo fino al giorno indicato.",
+        "data": {
+          "contract_provider": "Fornitore",
+          "contract_offer": "Nome offerta",
+          "contract_valid_from": "Data di decorrenza",
+          "recalculate_history": "Ricalcola le stime archiviate compatibili",
+          "_go_back": "Torna alla pagina precedente"
+        }
+      },
       "sources": {
-        "title": "Sorgenti energia — 1/5",
-        "description": "Scegli i tre contatori mensili F1, F2 e F3. Queste entità non verranno modificate o sostituite.",
+        "title": "Sorgenti energia — 2/6",
+        "description": "Scegli i tre contatori mensili F1, F2 e F3. Le entità e il relativo storico non vengono modificati.",
         "data": {
           "name": "Nome configurazione",
           "energy_f1": "Sensore energia F1",
           "energy_f2": "Sensore energia F2",
-          "energy_f3": "Sensore energia F3"
+          "energy_f3": "Sensore energia F3",
+          "_go_back": "Torna alla pagina precedente"
         }
       },
       "tariff": {
-        "title": "Tariffa energia — 2/5",
-        "description": "Configura la componente energia. Compila i sensori PUN per una tariffa indicizzata oppure i prezzi F1/F2/F3 per una tariffa fissa.",
+        "title": "Tariffa energia — 3/6",
+        "description": "Configura la componente energia del contratto selezionato. Usa i sensori PUN per una tariffa indicizzata oppure i prezzi F1/F2/F3 per una tariffa fissa.",
         "data": {
           "tariff_model": "Modello tariffario",
           "pun_f1": "Sensore PUN F1",
@@ -31,8 +43,8 @@
         }
       },
       "network": {
-        "title": "Rete e quote fisse — 3/5",
-        "description": "Inserisci le componenti di vendita, distribuzione, potenza e oneri previste dal contratto e dalle tariffe regolate.",
+        "title": "Rete e quote fisse — 4/6",
+        "description": "Inserisci le componenti di vendita, distribuzione, potenza e oneri applicabili dalla decorrenza del contratto.",
         "data": {
           "sales_fixed_year": "Quota fissa vendita annua (€)",
           "distribution_fixed_year": "Quota fissa distribuzione annua (€)",
@@ -45,8 +57,8 @@
         }
       },
       "taxes": {
-        "title": "Imposte e canone RAI — 4/5",
-        "description": "Configura correzione dei consumi, accisa, IVA e rate del canone RAI.",
+        "title": "Imposte e canone RAI — 5/6",
+        "description": "Configura correzione dei consumi, accisa, IVA e rate del canone RAI applicabili al contratto.",
         "data": {
           "correction_factor": "Fattore di correzione consumi",
           "excise": "Accisa (€/kWh)",
@@ -57,8 +69,8 @@
         }
       },
       "ev": {
-        "title": "Ricarica auto — 5/5",
-        "description": "Se non possiedi un’auto elettrica lascia disattivata la ripartizione. Salva per completare la configurazione.",
+        "title": "Ricarica auto — 6/6",
+        "description": "La ripartizione della ricarica resta opzionale. Salva per applicare le modifiche senza riavviare Home Assistant.",
         "data": {
           "ev_enabled": "Abilita ripartizione ricarica auto",
           "ev_grid": "Energia wallbox da rete del mese",
@@ -76,19 +88,31 @@
   },
   "options": {
     "step": {
+      "contract": {
+        "title": "Contratto e decorrenza — 2/7",
+        "description": "Indica fornitore, offerta e data dalla quale applicare questi parametri. Una decorrenza futura non modifica il contratto attivo fino al giorno indicato.",
+        "data": {
+          "contract_provider": "Fornitore",
+          "contract_offer": "Nome offerta",
+          "contract_valid_from": "Data di decorrenza",
+          "recalculate_history": "Ricalcola le stime archiviate compatibili",
+          "_go_back": "Torna alla pagina precedente"
+        }
+      },
       "sources": {
-        "title": "Sorgenti energia — 1/5",
-        "description": "Scegli i tre contatori mensili F1, F2 e F3. Queste entità non verranno modificate o sostituite.",
+        "title": "Sorgenti energia — 3/7",
+        "description": "Scegli i tre contatori mensili F1, F2 e F3. Le entità e il relativo storico non vengono modificati.",
         "data": {
           "name": "Nome configurazione",
           "energy_f1": "Sensore energia F1",
           "energy_f2": "Sensore energia F2",
-          "energy_f3": "Sensore energia F3"
+          "energy_f3": "Sensore energia F3",
+          "_go_back": "Torna alla pagina precedente"
         }
       },
       "tariff": {
-        "title": "Tariffa energia — 2/5",
-        "description": "Configura la componente energia. Compila i sensori PUN per una tariffa indicizzata oppure i prezzi F1/F2/F3 per una tariffa fissa.",
+        "title": "Tariffa energia — 4/7",
+        "description": "Configura la componente energia del contratto selezionato. Usa i sensori PUN per una tariffa indicizzata oppure i prezzi F1/F2/F3 per una tariffa fissa.",
         "data": {
           "tariff_model": "Modello tariffario",
           "pun_f1": "Sensore PUN F1",
@@ -105,8 +129,8 @@
         }
       },
       "network": {
-        "title": "Rete e quote fisse — 3/5",
-        "description": "Inserisci le componenti di vendita, distribuzione, potenza e oneri previste dal contratto e dalle tariffe regolate.",
+        "title": "Rete e quote fisse — 5/7",
+        "description": "Inserisci le componenti di vendita, distribuzione, potenza e oneri applicabili dalla decorrenza del contratto.",
         "data": {
           "sales_fixed_year": "Quota fissa vendita annua (€)",
           "distribution_fixed_year": "Quota fissa distribuzione annua (€)",
@@ -119,8 +143,8 @@
         }
       },
       "taxes": {
-        "title": "Imposte e canone RAI — 4/5",
-        "description": "Configura correzione dei consumi, accisa, IVA e rate del canone RAI.",
+        "title": "Imposte e canone RAI — 6/7",
+        "description": "Configura correzione dei consumi, accisa, IVA e rate del canone RAI applicabili al contratto.",
         "data": {
           "correction_factor": "Fattore di correzione consumi",
           "excise": "Accisa (€/kWh)",
@@ -131,14 +155,21 @@
         }
       },
       "ev": {
-        "title": "Ricarica auto — 5/5",
-        "description": "Se non usi la ripartizione auto lasciala disattivata. Salva per applicare subito le modifiche e ricaricare soltanto questa integrazione.",
+        "title": "Ricarica auto — 7/7",
+        "description": "La ripartizione della ricarica resta opzionale. Salva per applicare le modifiche senza riavviare Home Assistant.",
         "data": {
           "ev_enabled": "Abilita ripartizione ricarica auto",
           "ev_grid": "Energia wallbox da rete del mese",
           "ev_pv": "Energia wallbox da fotovoltaico del mese",
           "ev_include_fixed": "Attribuisci all’auto anche le quote fisse in proporzione",
           "_go_back": "Torna alla pagina precedente"
+        }
+      },
+      "contract_select": {
+        "title": "Contratti — 1/7",
+        "description": "Contratto attivo: {active_contract}. Prossimo contratto: {next_contract}. Seleziona un contratto da modificare oppure aggiungine uno nuovo.",
+        "data": {
+          "contract_target": "Contratto da configurare"
         }
       }
     },

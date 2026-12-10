@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Literal
 
 import voluptuous as vol
@@ -9,10 +10,19 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import *  # noqa: F403
+from .contracts import (
+    build_contract,
+    contract_for_date,
+    describe_contract,
+    normalize_contracts,
+    upsert_contract,
+)
 
 CONF_GO_BACK = "_go_back"
+NEW_CONTRACT = "__new__"
 
 
 def _value(values: dict[str, Any], key: str) -> Any:
@@ -40,37 +50,84 @@ def _number(
     )
 
 
-def _required_entity(values: dict[str, Any], key: str) -> vol.Required:
+def _required_entity(
+    values: dict[str, Any],
+    key: str,
+) -> vol.Required:
     current = values.get(key)
     if current:
-        return vol.Required(key, description={"suggested_value": current})
+        return vol.Required(
+            key,
+            description={"suggested_value": current},
+        )
     return vol.Required(key)
 
 
-def _optional_entity(values: dict[str, Any], key: str) -> vol.Optional:
+def _optional_entity(
+    values: dict[str, Any],
+    key: str,
+) -> vol.Optional:
     current = values.get(key)
     if current:
-        return vol.Optional(key, description={"suggested_value": current})
+        return vol.Optional(
+            key,
+            description={"suggested_value": current},
+        )
     return vol.Optional(key)
 
 
 def _back_field() -> dict[Any, Any]:
     return {
-        vol.Optional(CONF_GO_BACK, default=False): selector.BooleanSelector()
+        vol.Optional(
+            CONF_GO_BACK,
+            default=False,
+        ): selector.BooleanSelector()
     }
 
 
+def _contract_schema(
+    values: dict[str, Any],
+    *,
+    include_back: bool,
+) -> vol.Schema:
+    fields: dict[Any, Any] = {
+        vol.Required(
+            CONF_CONTRACT_PROVIDER,
+            default=values.get(CONF_CONTRACT_PROVIDER, "Fornitore"),
+        ): selector.TextSelector(),
+        vol.Required(
+            CONF_CONTRACT_OFFER,
+            default=values.get(CONF_CONTRACT_OFFER, "Offerta"),
+        ): selector.TextSelector(),
+        vol.Required(
+            CONF_CONTRACT_VALID_FROM,
+            default=values.get(
+                CONF_CONTRACT_VALID_FROM,
+                date.today().isoformat(),
+            ),
+        ): selector.DateSelector(),
+        vol.Required(
+            CONF_RECALCULATE_HISTORY,
+            default=values.get(CONF_RECALCULATE_HISTORY, True),
+        ): selector.BooleanSelector(),
+    }
+    if include_back:
+        fields.update(_back_field())
+    return vol.Schema(fields)
+
+
 def _sources_schema(values: dict[str, Any]) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(
-                CONF_NAME, default=_value(values, CONF_NAME)
-            ): selector.TextSelector(),
-            _required_entity(values, CONF_ENERGY_F1): _entity(),
-            _required_entity(values, CONF_ENERGY_F2): _entity(),
-            _required_entity(values, CONF_ENERGY_F3): _entity(),
-        }
-    )
+    fields: dict[Any, Any] = {
+        vol.Required(
+            CONF_NAME,
+            default=_value(values, CONF_NAME),
+        ): selector.TextSelector(),
+        _required_entity(values, CONF_ENERGY_F1): _entity(),
+        _required_entity(values, CONF_ENERGY_F2): _entity(),
+        _required_entity(values, CONF_ENERGY_F3): _entity(),
+    }
+    fields.update(_back_field())
+    return vol.Schema(fields)
 
 
 def _tariff_schema(values: dict[str, Any]) -> vol.Schema:
@@ -97,25 +154,32 @@ def _tariff_schema(values: dict[str, Any]) -> vol.Schema:
         _optional_entity(values, CONF_PUN_F2): _entity(),
         _optional_entity(values, CONF_PUN_F3): _entity(),
         vol.Required(
-            CONF_FIXED_F1, default=_value(values, CONF_FIXED_F1)
+            CONF_FIXED_F1,
+            default=_value(values, CONF_FIXED_F1),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_FIXED_F2, default=_value(values, CONF_FIXED_F2)
+            CONF_FIXED_F2,
+            default=_value(values, CONF_FIXED_F2),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_FIXED_F3, default=_value(values, CONF_FIXED_F3)
+            CONF_FIXED_F3,
+            default=_value(values, CONF_FIXED_F3),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_LOSS_FACTOR, default=_value(values, CONF_LOSS_FACTOR)
+            CONF_LOSS_FACTOR,
+            default=_value(values, CONF_LOSS_FACTOR),
         ): _number(0.5, 2),
         vol.Required(
-            CONF_SPREAD_F1, default=_value(values, CONF_SPREAD_F1)
+            CONF_SPREAD_F1,
+            default=_value(values, CONF_SPREAD_F1),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_SPREAD_F2, default=_value(values, CONF_SPREAD_F2)
+            CONF_SPREAD_F2,
+            default=_value(values, CONF_SPREAD_F2),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_SPREAD_F3, default=_value(values, CONF_SPREAD_F3)
+            CONF_SPREAD_F3,
+            default=_value(values, CONF_SPREAD_F3),
         ): _number(0, 5, "any"),
     }
     fields.update(_back_field())
@@ -149,7 +213,8 @@ def _network_schema(values: dict[str, Any]) -> vol.Schema:
             default=_value(values, CONF_SYSTEM_CHARGES),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_CDISPD, default=_value(values, CONF_CDISPD)
+            CONF_CDISPD,
+            default=_value(values, CONF_CDISPD),
         ): _number(0, 5, "any"),
     }
     fields.update(_back_field())
@@ -163,13 +228,16 @@ def _taxes_schema(values: dict[str, Any]) -> vol.Schema:
             default=_value(values, CONF_CORRECTION_FACTOR),
         ): _number(0.1, 10),
         vol.Required(
-            CONF_EXCISE, default=_value(values, CONF_EXCISE)
+            CONF_EXCISE,
+            default=_value(values, CONF_EXCISE),
         ): _number(0, 5, "any"),
         vol.Required(
-            CONF_VAT, default=_value(values, CONF_VAT)
+            CONF_VAT,
+            default=_value(values, CONF_VAT),
         ): _number(0, 100, "any"),
         vol.Required(
-            CONF_RAI_YEAR, default=_value(values, CONF_RAI_YEAR)
+            CONF_RAI_YEAR,
+            default=_value(values, CONF_RAI_YEAR),
         ): _number(),
         vol.Required(
             CONF_RAI_INSTALLMENTS,
@@ -183,7 +251,8 @@ def _taxes_schema(values: dict[str, Any]) -> vol.Schema:
 def _ev_schema(values: dict[str, Any]) -> vol.Schema:
     fields: dict[Any, Any] = {
         vol.Required(
-            CONF_EV_ENABLED, default=_value(values, CONF_EV_ENABLED)
+            CONF_EV_ENABLED,
+            default=_value(values, CONF_EV_ENABLED),
         ): selector.BooleanSelector(),
         _optional_entity(values, CONF_EV_GRID): _entity(),
         _optional_entity(values, CONF_EV_PV): _entity(),
@@ -196,10 +265,46 @@ def _ev_schema(values: dict[str, Any]) -> vol.Schema:
     return vol.Schema(fields)
 
 
+def _contract_select_schema(
+    contracts: list[dict[str, Any]],
+    active_valid_from: str,
+) -> vol.Schema:
+    options = [
+        selector.SelectOptionDict(
+            value=item["valid_from"],
+            label=(
+                f'{item["valid_from"]} · '
+                f'{item["provider"]} — {item["offer"]}'
+            ),
+        )
+        for item in contracts
+    ]
+    options.append(
+        selector.SelectOptionDict(
+            value=NEW_CONTRACT,
+            label="Aggiungi un nuovo contratto",
+        )
+    )
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_CONTRACT_TARGET,
+                default=active_valid_from,
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=options,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            )
+        }
+    )
+
+
 class _WizardMixin:
     """Passaggi condivisi dalla configurazione e dalle opzioni."""
 
     _data: dict[str, Any]
+    _is_options = False
 
     def _ensure_data(self) -> None:
         if not hasattr(self, "_data"):
@@ -212,18 +317,40 @@ class _WizardMixin:
     ) -> bool:
         values = dict(user_input)
         go_back = bool(values.pop(CONF_GO_BACK, False))
+        valid_from = values.get(CONF_CONTRACT_VALID_FROM)
+        if isinstance(valid_from, date):
+            values[CONF_CONTRACT_VALID_FROM] = valid_from.isoformat()
         for key in optional_keys:
             if key not in values:
                 self._data.pop(key, None)
         self._data.update(values)
         return go_back
 
-    async def async_step_sources(
-        self, user_input: dict[str, Any] | None = None
+    async def async_step_contract(
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         self._ensure_data()
         if user_input is not None:
-            self._store(user_input)
+            if self._store(user_input) and self._is_options:
+                return await self.async_step_contract_select()
+            return await self.async_step_sources()
+        return self.async_show_form(
+            step_id="contract",
+            data_schema=_contract_schema(
+                self._data,
+                include_back=self._is_options,
+            ),
+        )
+
+    async def async_step_sources(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        self._ensure_data()
+        if user_input is not None:
+            if self._store(user_input):
+                return await self.async_step_contract()
             return await self.async_step_tariff()
         return self.async_show_form(
             step_id="sources",
@@ -231,7 +358,8 @@ class _WizardMixin:
         )
 
     async def async_step_tariff(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -245,7 +373,11 @@ class _WizardMixin:
                 self._data.get(CONF_TARIFF_MODEL) == TARIFF_INDEXED
                 and not all(
                     self._data.get(key)
-                    for key in (CONF_PUN_F1, CONF_PUN_F2, CONF_PUN_F3)
+                    for key in (
+                        CONF_PUN_F1,
+                        CONF_PUN_F2,
+                        CONF_PUN_F3,
+                    )
                 )
             ):
                 errors["base"] = "pun_required"
@@ -258,7 +390,8 @@ class _WizardMixin:
         )
 
     async def async_step_network(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         if user_input is not None:
             if self._store(user_input):
@@ -270,7 +403,8 @@ class _WizardMixin:
         )
 
     async def async_step_taxes(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         if user_input is not None:
             if self._store(user_input):
@@ -282,7 +416,8 @@ class _WizardMixin:
         )
 
     async def async_step_ev(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -317,18 +452,22 @@ class BollettaLuceItaliaConfigFlow(
 ):
     """Crea una nuova configurazione."""
 
-    VERSION = 1
+    VERSION = 2
 
     async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         self._ensure_data()
-        return await self.async_step_sources(user_input)
+        return await self.async_step_contract(user_input)
 
     async def _async_finish_wizard(self) -> FlowResult:
+        data = dict(self._data)
+        data.pop(CONF_RECALCULATE_HISTORY, None)
+        data[CONF_CONTRACTS] = [build_contract(data)]
         return self.async_create_entry(
-            title=self._data[CONF_NAME],  # noqa: F405
-            data=self._data,
+            title=data[CONF_NAME],  # noqa: F405
+            data=data,
         )
 
     @staticmethod
@@ -342,17 +481,112 @@ class BollettaLuceItaliaOptionsFlow(
     _WizardMixin,
     config_entries.OptionsFlow,
 ):
-    """Modifica le opzioni e ricarica soltanto l'integrazione."""
+    """Gestisce contratti e opzioni senza riavviare Home Assistant."""
+
+    _is_options = True
 
     async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
-        if not hasattr(self, "_data"):
-            self._data = {
-                **self.config_entry.data,
-                **self.config_entry.options,
-            }
-        return await self.async_step_sources(user_input)
+        self._base = {
+            **self.config_entry.data,
+            **self.config_entry.options,
+        }
+        self._contracts = normalize_contracts(self._base)
+        active = contract_for_date(
+            self._contracts,
+            dt_util.now().date(),
+        ) or self._contracts[0]
+        self._active_valid_from = active["valid_from"]
+        return await self.async_step_contract_select(user_input)
+
+    async def async_step_contract_select(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        if user_input is not None:
+            self._target = user_input[CONF_CONTRACT_TARGET]
+            if self._target == NEW_CONTRACT:
+                active = contract_for_date(
+                    self._contracts,
+                    dt_util.now().date(),
+                ) or self._contracts[-1]
+                self._data = {
+                    **self._base,
+                    **active["config"],
+                    CONF_CONTRACT_PROVIDER: active["provider"],
+                    CONF_CONTRACT_OFFER: active["offer"],
+                    CONF_CONTRACT_VALID_FROM: date.today().isoformat(),
+                    CONF_RECALCULATE_HISTORY: True,
+                }
+            else:
+                selected = next(
+                    item
+                    for item in self._contracts
+                    if item["valid_from"] == self._target
+                )
+                self._data = {
+                    **self._base,
+                    **selected["config"],
+                    CONF_CONTRACT_PROVIDER: selected["provider"],
+                    CONF_CONTRACT_OFFER: selected["offer"],
+                    CONF_CONTRACT_VALID_FROM: selected["valid_from"],
+                    CONF_RECALCULATE_HISTORY: True,
+                }
+            return await self.async_step_contract()
+
+        active = contract_for_date(
+            self._contracts,
+            dt_util.now().date(),
+        ) or self._contracts[0]
+        following = next(
+            (
+                item
+                for item in self._contracts
+                if item["valid_from"] > date.today().isoformat()
+            ),
+            None,
+        )
+        return self.async_show_form(
+            step_id="contract_select",
+            data_schema=_contract_select_schema(
+                self._contracts,
+                self._active_valid_from,
+            ),
+            description_placeholders={
+                "active_contract": describe_contract(active),
+                "next_contract": describe_contract(following),
+            },
+        )
 
     async def _async_finish_wizard(self) -> FlowResult:
-        return self.async_create_entry(title="", data=self._data)
+        recalculate = bool(
+            self._data.get(CONF_RECALCULATE_HISTORY, True)
+        )
+        contracts = list(self._contracts)
+        if self._target != NEW_CONTRACT:
+            contracts = [
+                item
+                for item in contracts
+                if item["valid_from"] != self._target
+            ]
+        contract = build_contract(self._data)
+        contracts = upsert_contract(contracts, contract)
+
+        options = {
+            **self.config_entry.options,
+            **self._data,
+            CONF_CONTRACTS: contracts,
+        }
+        options.pop(CONF_CONTRACT_TARGET, None)
+        options.pop(CONF_RECALCULATE_HISTORY, None)
+
+        if recalculate:
+            coordinator = self.hass.data.get(DOMAIN, {}).get(  # noqa: F405
+                self.config_entry.entry_id
+            )
+            if coordinator is not None:
+                await coordinator.async_recalculate_estimates(options)
+
+        return self.async_create_entry(title="", data=options)

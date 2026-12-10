@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+from datetime import datetime, timezone
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .const import STORAGE_KEY, STORAGE_VERSION
+from .calculator import calculate, combine_results
+from .const import (
+    CONF_TARIFF_MODEL,
+    STORAGE_KEY,
+    STORAGE_VERSION,
+    TARIFF_FIXED,
+)
+from .contracts import month_segments, normalize_contracts
 
 _ENERGY_KEYS = {"energy", "energy_f1", "energy_f2", "energy_f3"}
 _MONEY_KEYS = {
@@ -29,21 +38,151 @@ class BillArchive:
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         self._store: Store[dict[str, Any]] = Store(
-            hass, STORAGE_VERSION, STORAGE_KEY.format(entry_id=entry_id)
+            hass,
+            STORAGE_VERSION,
+            STORAGE_KEY.format(entry_id=entry_id),
         )
-        self.data: dict[str, Any] = {"months": {}, "invoices": {}}
+        self.data: dict[str, Any] = {
+            "months": {},
+            "invoices": {},
+            "backups": [],
+        }
 
     async def async_load(self) -> None:
         loaded = await self._store.async_load()
         if loaded:
             self.data.update(loaded)
+        self.data.setdefault("months", {})
+        self.data.setdefault("invoices", {})
+        self.data.setdefault("backups", [])
 
     async def async_save(self) -> None:
         await self._store.async_save(self.data)
 
-    async def async_archive(self, month: str, snapshot: dict[str, Any]) -> None:
+    async def async_archive(
+        self,
+        month: str,
+        snapshot: dict[str, Any],
+    ) -> None:
         self.data.setdefault("months", {})[month] = snapshot
         await self.async_save()
+
+    async def async_backup(self, reason: str) -> None:
+        """Conserva le ultime tre copie delle sole stime mensili."""
+        backups = self.data.setdefault("backups", [])
+        backups.append(
+            {
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "reason": reason,
+                "months": deepcopy(self.data.get("months", {})),
+            }
+        )
+        self.data["backups"] = backups[-3:]
+        await self.async_save()
+
+    async def async_recalculate_estimates(
+        self,
+        config: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Ricalcola le stime archiviate senza toccare le bollette reali."""
+        months = self.data.get("months", {})
+        invoices = self.data.get("invoices", {})
+        if not months:
+            return {"updated": 0, "protected": len(invoices), "skipped": 0}
+
+        await self.async_backup("Prima del ricalcolo contratti")
+        contracts = normalize_contracts(config)
+        updated = 0
+        skipped = 0
+
+        for month_key, snapshot in list(months.items()):
+            if month_key in invoices:
+                continue
+            try:
+                year, month = (int(value) for value in month_key.split("-"))
+                energies = [
+                    float(snapshot.get(f"energy_f{index}", 0))
+                    for index in range(1, 4)
+                ]
+            except (TypeError, ValueError):
+                skipped += 1
+                continue
+            if not any(energies):
+                skipped += 1
+                continue
+
+            archived_prices = [
+                float(snapshot.get(f"unit_price_f{index}", 0))
+                for index in range(1, 4)
+            ]
+            parts: list[dict[str, Any]] = []
+            used_contracts: list[dict[str, Any]] = []
+
+            for segment in month_segments(contracts, year, month):
+                contract = segment["contract"]
+                segment_config = dict(config)
+                segment_config.update(contract["config"])
+                fraction = float(segment["fraction"])
+                segment_energies = [value * fraction for value in energies]
+                price_override = (
+                    None
+                    if segment_config.get(CONF_TARIFF_MODEL) == TARIFF_FIXED
+                    else archived_prices
+                )
+                part = calculate(
+                    {},
+                    segment_config,
+                    month,
+                    period_fraction=fraction,
+                    billable_energies=segment_energies,
+                    price_override=price_override,
+                )
+                parts.append(part)
+                used_contracts.append(
+                    {
+                        "id": contract["id"],
+                        "provider": contract["provider"],
+                        "offer": contract["offer"],
+                        "valid_from": contract["valid_from"],
+                        "period_start": segment["start"],
+                        "period_end": segment["end"],
+                        "days": segment["days"],
+                    }
+                )
+
+            recalculated = combine_results(parts)
+            recalculated.update(
+                {
+                    "month": month_key,
+                    "contract_segments": used_contracts,
+                    "contract_provider": used_contracts[-1]["provider"],
+                    "contract_offer": used_contracts[-1]["offer"],
+                    "contract_valid_from": used_contracts[-1]["valid_from"],
+                    "recalculated_at": datetime.now(
+                        timezone.utc
+                    ).isoformat(),
+                    "recalculation_method": (
+                        "single_contract"
+                        if len(used_contracts) == 1
+                        else "daily_pro_rata"
+                    ),
+                }
+            )
+            months[month_key] = recalculated
+            updated += 1
+
+        self.data["last_recalculation"] = {
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated": updated,
+            "protected_real_invoices": len(invoices),
+            "skipped": skipped,
+        }
+        await self.async_save()
+        return {
+            "updated": updated,
+            "protected": len(invoices),
+            "skipped": skipped,
+        }
 
     def _set_invoice(
         self,

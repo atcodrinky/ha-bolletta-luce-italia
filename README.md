@@ -1,130 +1,129 @@
 # Bolletta Luce Italia
 
-Bolletta Luce Italia è un'integrazione personalizzata per Home Assistant che stima e archivia la bolletta elettrica italiana partendo dai consumi mensili F1, F2 e F3.
-
-La configurazione guidata è suddivisa in cinque pagine e l'integrazione può essere verificata in parallelo ai sensori template esistenti.
+Bolletta Luce Italia è un'integrazione personalizzata per Home Assistant che stima, confronta e archivia la bolletta elettrica italiana partendo dai consumi F1, F2 e F3.
 
 [![Apri nel Marketplace di Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=atcodrinky&repository=ha-bolletta-luce-italia&category=integration)
 
-
-## Funzioni disponibili
+## Funzioni
 
 - tariffa indicizzata al PUN oppure prezzo fisso;
 - tre fasce F1, F2 e F3;
-- fattore manuale di correzione dei consumi;
-- perdite di rete e spread separati per fascia;
-- CdispD, distribuzione, oneri di sistema, quote fisse e quota potenza;
-- accise, IVA e dieci rate configurabili del canone RAI;
-- stima totale, dettaglio delle singole voci e costo medio effettivo;
-- archivio mensile nello storage interno di Home Assistant;
-- inserimento manuale e importazione multipla delle bollette reali, con consumi per fascia e dettaglio economico;
-- ripartizione opzionale della ricarica auto fra rete e fotovoltaico;
-- attribuzione opzionale e proporzionale delle quote fisse all'auto;
-- configurazione guidata in cinque pagine con contatore e ritorno al passaggio precedente;
-- modifica di tutte le opzioni senza riavviare Home Assistant.
+- contratti multipli con data di decorrenza passata o futura;
+- attivazione automatica del contratto alla data configurata;
+- ripartizione giornaliera dei mesi a cavallo di due contratti;
+- ricalcolo opzionale delle stime archiviate con backup preventivo;
+- protezione delle bollette reali importate;
+- CdispD, distribuzione, oneri, quote fisse, quota potenza, accise, IVA e canone RAI;
+- archivio mensile persistente;
+- importazione idempotente delle bollette reali;
+- ripartizione opzionale della ricarica auto tra rete e fotovoltaico;
+- modifica delle opzioni senza riavviare Home Assistant;
+- sensore riepilogo predisposto per la card Lovelace dedicata.
 
-## Sensori da conservare
+## Installazione
 
-L'integrazione usa come sorgenti esterne e non modifica i sensori storici:
+1. Aggiungere il repository dal pulsante Marketplace oppure come repository personalizzato di tipo Integrazione.
+2. Installare Bolletta Luce Italia.
+3. Riavviare Home Assistant al primo caricamento o dopo un aggiornamento del codice.
+4. Aprire Impostazioni, Dispositivi e servizi, Aggiungi integrazione.
+5. Cercare Bolletta Luce Italia.
 
-- sensor.energia_acquistata_fasce_f1
-- sensor.energia_acquistata_fasce_f2
-- sensor.energia_acquistata_fasce_f3
+## Configurazione iniziale
 
-Questi sensori, il relativo misuratore di utilità e lo storico della Dashboard Energia devono rimanere attivi. Gli helper usati per i vecchi calcoli possono restare durante il confronto e possono essere eliminati manualmente in seguito.
+La configurazione guidata contiene sei pagine:
 
-## Installazione manuale
+1. fornitore, offerta e data di decorrenza;
+2. sorgenti energia F1, F2 e F3;
+3. tariffa fissa o indicizzata;
+4. rete e quote fisse;
+5. imposte e canone RAI;
+6. ricarica auto opzionale.
 
-1. Copiare la cartella custom_components/bolletta_luce_italia nella cartella custom_components della propria installazione Home Assistant.
-2. Riavviare Home Assistant soltanto per il primo caricamento del codice.
-3. Aprire Impostazioni, Dispositivi e servizi, Aggiungi integrazione.
-4. Cercare Bolletta Luce Italia.
+I sensori sorgente non vengono modificati dall'integrazione.
 
-È possibile aggiungere questo repository anche come repository personalizzato di tipo Integrazione nel Marketplace di Home Assistant.
+## Contratti con decorrenza
 
-## Configurazione consigliata per Octopus
+Dalle opzioni dell'integrazione è possibile:
 
-Per il contratto usato durante lo sviluppo:
+- selezionare un contratto esistente;
+- aggiungere un nuovo contratto;
+- indicare una decorrenza passata, odierna o futura;
+- modificare i parametri del contratto selezionato;
+- scegliere se ricalcolare le stime archiviate compatibili.
 
-- modello tariffario: indicizzato;
-- sensori energia: i tre sensori storici F1, F2 e F3;
-- sensori PUN: sensor.pun_fascia_f1, sensor.pun_fascia_f2 e sensor.pun_fascia_f3;
-- fattore perdite di rete: 1,10;
-- spread F1, F2 e F3: 0,025718 €/kWh;
-- quota fissa vendita: 73,2311 €/anno;
-- quota fissa distribuzione: 22,8 €/anno;
-- quota potenza: 25,2788 €/kW/anno;
-- potenza impegnata: 5,5 kW;
-- distribuzione variabile: 0,01352 €/kWh;
-- oneri di sistema: 0,031322 €/kWh;
-- fattore di correzione consumi: 1,15;
-- accisa: 0,0227 €/kWh;
-- IVA: 10%;
-- canone RAI: 90 €/anno in 10 rate.
+Un contratto futuro resta inattivo fino alla sua data di decorrenza. Il giorno previsto diventa automaticamente il contratto usato dal calcolo, senza riavviare Home Assistant.
 
-Le altre componenti devono essere copiate dalla bolletta o dai valori ARERA applicabili al periodo. Il fattore di correzione può essere modificato in qualsiasi momento dalle opzioni dell'integrazione.
+Se una decorrenza cade a metà mese, la stima mensile viene suddivisa per giorni tra i contratti. Le quote fisse e il canone RAI vengono ripartiti con la stessa proporzione. Il record mensile conserva i segmenti e i contratti utilizzati.
 
-## Calcolo
+## Ricalcolo e sicurezza dello storico
 
-Per una tariffa indicizzata il prezzo di ogni fascia è:
+Prima del ricalcolo viene salvata una copia delle stime mensili. Sono mantenuti gli ultimi tre backup.
 
-    prezzo fascia = PUN fascia × fattore perdite + spread fascia
+Il ricalcolo:
 
-La stima mensile somma:
+- aggiorna soltanto le stime mensili archiviate;
+- non modifica le bollette reali importate;
+- usa i prezzi storici già archiviati quando una vecchia tariffa indicizzata non dispone più dei PUN del periodo;
+- registra metodo, data e contratti impiegati.
 
-    materia energia
-    + CdispD
-    + distribuzione e oneri variabili
-    + quote fisse e quota potenza
-    + accise
-    + IVA
-    + canone RAI
+Le bollette reali possono essere sostituite soltanto importando esplicitamente lo stesso mese.
 
-I valori sono arrotondati per l'esposizione dei sensori; il calcolo interno usa i valori non arrotondati.
+## Sensori principali
 
-## Ricarica auto opzionale
+Oltre al dettaglio economico e ai consumi, la versione 0.4.0 espone:
 
-La funzione è disattivata per impostazione predefinita. Quando viene attivata sono richiesti almeno i kWh mensili della wallbox prelevati dalla rete. I kWh da fotovoltaico sono facoltativi e informativi.
+- Riepilogo bolletta;
+- Contratto attivo;
+- Prossimo contratto;
+- Contratti configurati;
+- archivio delle stime e ultimo risultato del ricalcolo come attributi del sensore Bollette archiviate.
 
-Nel sistema di riferimento si possono usare:
+Il sensore Riepilogo bolletta contiene gli attributi necessari alla futura card compatta ed espandibile.
 
-- sensor.wallbox_rete_mese
-- sensor.wallbox_fv_mese
+## Tariffa indicizzata
+
+Per ogni fascia:
+
+    prezzo = PUN × fattore perdite + spread
+
+Nel ricalcolo di una stima storica indicizzata, se non sono disponibili i PUN originali viene conservato il prezzo unitario archiviato. Questo evita di applicare il PUN corrente a un mese passato.
+
+## Prezzo fisso
+
+Per un'offerta monoraria inserire lo stesso valore nei campi F1, F2 e F3. Il valore deve essere coerente con quanto indicato dal contratto: non aggiungere nuovamente perdite o sconti già compresi nel prezzo.
+
+## Bollette reali
+
+Il servizio \`bolletta_luce_italia.importa_storico\` importa consumi F1/F2/F3, periodo e dettaglio economico. L'operazione è idempotente: lo stesso mese viene aggiornato e non duplicato.
+
+Il servizio \`bolletta_luce_italia.registra_bolletta\` rimane disponibile per un inserimento essenziale con consumo totale e importo.
+
+## Migrazione dalla versione 0.3
+
+La migrazione è automatica:
+
+- la configurazione precedente diventa il contratto iniziale;
+- l'identificativo della configurazione non cambia;
+- sensori ed entità mantengono i propri identificativi;
+- bollette e stime archiviate rimangono nello stesso storage;
+- la versione dello storage non viene incrementata per evitare perdite di dati.
+
+## Ricarica auto
+
+La funzione è disattivata per impostazione predefinita. Quando viene attivata richiede almeno i kWh mensili della wallbox prelevati dalla rete. I kWh provenienti dal fotovoltaico sono facoltativi.
 
 Le quote fisse non vengono attribuite all'auto salvo attivazione dell'opzione dedicata.
 
-## Inserimento delle bollette reali
+## Limiti
 
-Il servizio bolletta_luce_italia.registra_bolletta accetta:
-
-- entry_id: identificativo della configurazione;
-- month: mese nel formato AAAA-MM;
-- energy: consumi fatturati in kWh;
-- total: totale reale in euro.
-
-Questo consente di inserire anche i consuntivi da gennaio a ottobre senza dipendere dallo storico dei vecchi helper. Un valore già presente per lo stesso mese viene sostituito.
-
-Il servizio bolletta_luce_italia.archivia_mese salva manualmente la fotografia corrente del calcolo. Il passaggio a un nuovo mese archivia inoltre automaticamente l'ultima fotografia mantenuta in memoria.
-
-
-Per importare più mesi insieme è disponibile il servizio `bolletta_luce_italia.importa_storico`. Ogni voce richiede mese, consumi F1/F2/F3 e totale della bolletta senza RAI. Sono facoltativi periodo, RAI, bonus, totale da pagare, materia energia, trasporto, oneri, accise e IVA.
-
-L'importazione è idempotente: una voce già presente con lo stesso mese viene aggiornata e non duplicata. Per il confronto con la stima viene usato il totale della bolletta più il RAI, senza applicare bonus o crediti; il totale effettivamente pagato rimane disponibile separatamente.
-
-## Opzioni e applicazione immediata
-
-Aprire l'integrazione e scegliere Configura. Il pulsante Salva applica i nuovi valori ricaricando soltanto Bolletta Luce Italia: non è necessario riavviare Home Assistant e non occorre eliminare o ricreare la configurazione.
-
-## Limiti attuali
-
-- CdispD e componenti ARERA sono inseriti manualmente.
-- L'importazione automatica da fonti ufficiali ARERA sarà aggiunta dopo la validazione dei calcoli della prima versione.
-- L'archivio non importa automaticamente lo storico dei vecchi helper; le bollette reali possono essere importate con il servizio dedicato.
-- L'integrazione è progettata esclusivamente per forniture elettriche italiane domestiche.
+- La ripartizione di un mese di transizione usa una proporzione giornaliera dei consumi mensili; le bollette reali importate restano il riferimento definitivo.
+- CdispD e componenti ARERA devono essere aggiornati dalle opzioni quando cambiano.
+- La card Lovelace dedicata verrà sviluppata dopo la validazione del motore dei contratti.
+- L'integrazione è destinata alle forniture elettriche domestiche italiane.
 
 ## Versionamento
 
-Il progetto usa il versionamento semantico. Le versioni pubblicate sono identificate da tag nel formato vMAJOR.MINOR.PATCH. Ogni pubblicazione deve aggiornare il [registro delle modifiche](CHANGELOG.md).
+Il progetto usa il versionamento semantico e tag nel formato \`vMAJOR.MINOR.PATCH\`. Ogni versione è documentata nel registro delle modifiche.
 
 ## Licenza
 

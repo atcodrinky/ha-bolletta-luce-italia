@@ -138,6 +138,40 @@ def calculate(
     }
 
 
+def calculate_prorated(
+    values: dict[str, Any],
+    base_config: dict[str, Any],
+    segments: list[dict[str, Any]],
+    month: int,
+) -> dict[str, Any]:
+    """Calcola un mese ripartito tra contratti con decorrenze diverse."""
+    parts: list[dict[str, Any]] = []
+    for segment in segments:
+        fraction = _number(segment.get("fraction"))
+        segment_values = dict(values)
+        for key in (
+            "raw_energy_f1",
+            "raw_energy_f2",
+            "raw_energy_f3",
+            "ev_grid",
+            "ev_pv",
+        ):
+            if key in segment_values:
+                segment_values[key] = _number(segment_values[key]) * fraction
+
+        segment_config = dict(base_config)
+        segment_config.update(segment["contract"]["config"])
+        parts.append(
+            calculate(
+                segment_values,
+                segment_config,
+                month,
+                period_fraction=fraction,
+            )
+        )
+    return combine_results(parts)
+
+
 def combine_results(parts: list[dict[str, Any]]) -> dict[str, Any]:
     """Somma più calcoli appartenenti allo stesso mese."""
     if not parts:

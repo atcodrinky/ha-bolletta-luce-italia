@@ -115,6 +115,11 @@ class BillArchive:
                 float(snapshot.get(f"unit_price_f{index}", 0))
                 for index in range(1, 4)
             ]
+            raw_pun = [
+                snapshot.get(f"raw_pun_f{index}")
+                for index in range(1, 4)
+            ]
+            has_raw_pun = all(value is not None for value in raw_pun)
             parts: list[dict[str, Any]] = []
             used_contracts: list[dict[str, Any]] = []
 
@@ -124,13 +129,25 @@ class BillArchive:
                 segment_config.update(contract["config"])
                 fraction = float(segment["fraction"])
                 segment_energies = [value * fraction for value in energies]
+                is_fixed = (
+                    segment_config.get(CONF_TARIFF_MODEL) == TARIFF_FIXED
+                )
                 price_override = (
                     None
-                    if segment_config.get(CONF_TARIFF_MODEL) == TARIFF_FIXED
+                    if is_fixed or has_raw_pun
                     else archived_prices
                 )
+                source_values = (
+                    {
+                        "pun_f1": raw_pun[0],
+                        "pun_f2": raw_pun[1],
+                        "pun_f3": raw_pun[2],
+                    }
+                    if has_raw_pun and not is_fixed
+                    else {}
+                )
                 part = calculate(
-                    {},
+                    source_values,
                     segment_config,
                     month,
                     period_fraction=fraction,

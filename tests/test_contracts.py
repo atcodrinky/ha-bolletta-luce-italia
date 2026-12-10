@@ -121,6 +121,36 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(combined["energy_total"], 186.0)
         self.assertAlmostEqual(combined["period_fraction"], 1.0)
 
+    def test_prorated_calculation_uses_each_contract_price(self):
+        values = self.base()
+        current = contracts.build_contract(values)
+        future = contracts.build_contract(
+            {
+                **values,
+                const.CONF_CONTRACT_PROVIDER: "Nuovo fornitore",
+                const.CONF_CONTRACT_VALID_FROM: "2027-01-16",
+                const.CONF_FIXED_F1: 0.10,
+            }
+        )
+        segments = contracts.month_segments(
+            [current, future],
+            2027,
+            1,
+        )
+        result = calculator.calculate_prorated(
+            {
+                "raw_energy_f1": 100,
+                "raw_energy_f2": 0,
+                "raw_energy_f3": 0,
+            },
+            values,
+            segments,
+            1,
+        )
+        self.assertEqual(result["energy_total"], 100.0)
+        self.assertEqual(result["cost_f1"], 14.84)
+        self.assertAlmostEqual(result["period_fraction"], 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

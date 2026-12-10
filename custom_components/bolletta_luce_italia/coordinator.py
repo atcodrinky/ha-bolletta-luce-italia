@@ -14,11 +14,12 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.util import dt as dt_util
 
 from .archive import BillArchive
-from .calculator import calculate
+from .calculator import calculate_prorated
 from .const import *  # noqa: F403
 from .contracts import (
     describe_contract,
     next_contract,
+    month_segments,
     normalize_contracts,
     resolve_contract,
 )
@@ -132,7 +133,35 @@ class BillCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
 
         month_key = now.strftime("%Y-%m")
-        result = calculate(values, cfg, now.month)
+        today_iso = now.date().isoformat()
+        effective_contracts = [
+            item
+            for item in contracts
+            if item["valid_from"] <= today_iso
+        ] or [contracts[0]]
+        segments = month_segments(
+            effective_contracts,
+            now.year,
+            now.month,
+        )
+        result = calculate_prorated(
+            values,
+            base,
+            segments,
+            now.month,
+        )
+        result["contract_segments"] = [
+            {
+                "id": segment["contract"]["id"],
+                "provider": segment["contract"]["provider"],
+                "offer": segment["contract"]["offer"],
+                "valid_from": segment["contract"]["valid_from"],
+                "period_start": segment["start"],
+                "period_end": segment["end"],
+                "days": segment["days"],
+            }
+            for segment in segments
+        ]
         result.update(
             {
                 "month": month_key,

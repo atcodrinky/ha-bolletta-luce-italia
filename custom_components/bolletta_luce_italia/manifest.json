@@ -8,5 +8,9 @@
   "documentation": "https://github.com/atcodrinky/ha-bolletta-luce-italia",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/atcodrinky/ha-bolletta-luce-italia/issues",
-  "version": "0.5.0"
+  "version": "0.6.0",
+  "after_dependencies": [
+    "frontend",
+    "lovelace"
+  ]
 }

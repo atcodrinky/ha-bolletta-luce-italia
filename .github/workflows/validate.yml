@@ -25,6 +25,8 @@ jobs:
           for path in Path('.').rglob('*.json'):
               json.loads(path.read_text(encoding='utf-8'))
           PY
+      - name: Verifica sintassi della card Lovelace
+        run: node --check custom_components/bolletta_luce_italia/frontend/bolletta-luce-italia-card.js
       - name: Esegue i test del motore contratti
         run: python -m unittest discover -s tests -v
       - name: Verifica registro delle modifiche

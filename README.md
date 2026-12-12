@@ -20,7 +20,7 @@ Bolletta Luce Italia è un'integrazione personalizzata per Home Assistant che st
 - importazione idempotente delle bollette reali;
 - ripartizione opzionale della ricarica auto tra rete e fotovoltaico;
 - modifica delle opzioni senza riavviare Home Assistant;
-- sensore riepilogo predisposto per la card Lovelace dedicata.
+- card Lovelace inclusa, espandibile e configurabile dall’editor grafico.
 
 ## Installazione
 
@@ -69,6 +69,26 @@ Il ricalcolo:
 - registra metodo, data e contratti impiegati.
 
 Le bollette reali possono essere sostituite soltanto importando esplicitamente lo stesso mese.
+
+## Card Lovelace
+
+La card viene inclusa e registrata automaticamente dall’integrazione. Dalla dashboard:
+
+1. scegliere **Aggiungi scheda**;
+2. cercare **Bolletta Luce Italia**;
+3. selezionare il sensore **Riepilogo bolletta**;
+4. scegliere dall’editor quali sezioni mostrare.
+
+La card visualizza stima mensile, consumi, costo medio, quote fisse e, nei dettagli espandibili, fasce, voci di costo, contratto, scadenza, ARERA e ricarica auto. Tutte le sezioni sono facoltative.
+
+Configurazione YAML minima:
+
+```yaml
+type: custom:bolletta-luce-italia-card
+entity: sensor.bolletta_luce_riepilogo_bolletta
+```
+
+L’integrazione Contatore Letture può continuare a popolare statistiche e dashboard Energia, ma non è richiesta dalla card: il riepilogo usa le entità già configurate in Bolletta Luce Italia.
 
 ## Sensori principali
 
@@ -128,7 +148,6 @@ Le quote fisse non vengono attribuite all'auto salvo attivazione dell'opzione de
 
 - La ripartizione di un mese di transizione usa una proporzione giornaliera dei consumi mensili; le bollette reali importate restano il riferimento definitivo.
 - Il recupero automatico dipende dalla disponibilità e dalla struttura del file ufficiale ARERA; la configurazione manuale resta sempre il ripiego.
-- La card Lovelace dedicata verrà sviluppata dopo la validazione del motore dei contratti.
 - L'integrazione è destinata alle forniture elettriche domestiche italiane.
 
 ## Versionamento

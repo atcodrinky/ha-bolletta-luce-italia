@@ -143,6 +143,7 @@ def calculate_prorated(
     base_config: dict[str, Any],
     segments: list[dict[str, Any]],
     month: int,
+    regulated_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Calcola un mese ripartito tra contratti con decorrenze diverse."""
     parts: list[dict[str, Any]] = []
@@ -161,6 +162,8 @@ def calculate_prorated(
 
         segment_config = dict(base_config)
         segment_config.update(segment["contract"]["config"])
+        if regulated_override:
+            segment_config.update(regulated_override)
         parts.append(
             calculate(
                 segment_values,

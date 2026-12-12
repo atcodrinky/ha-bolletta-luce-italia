@@ -9,6 +9,8 @@ Bolletta Luce Italia è un'integrazione personalizzata per Home Assistant che st
 - tariffa indicizzata al PUN oppure prezzo fisso;
 - tre fasce F1, F2 e F3;
 - contratti multipli con data di decorrenza passata o futura;
+- data di scadenza facoltativa, giorni residui e stato utilizzabile nelle automazioni;
+- controllo giornaliero dei prospetti ARERA con cache locale e valori manuali di riserva;
 - attivazione automatica del contratto alla data configurata;
 - ripartizione giornaliera dei mesi a cavallo di due contratti;
 - ricalcolo opzionale delle stime archiviate con backup preventivo;
@@ -32,7 +34,7 @@ Bolletta Luce Italia è un'integrazione personalizzata per Home Assistant che st
 
 La configurazione guidata contiene sei pagine:
 
-1. fornitore, offerta e data di decorrenza;
+1. fornitore, offerta, decorrenza, scadenza facoltativa e preavviso;
 2. sorgenti energia F1, F2 e F3;
 3. tariffa fissa o indicizzata;
 4. rete e quote fisse;
@@ -51,7 +53,7 @@ Dalle opzioni dell'integrazione è possibile:
 - modificare i parametri del contratto selezionato;
 - scegliere se ricalcolare le stime archiviate compatibili.
 
-Un contratto futuro resta inattivo fino alla sua data di decorrenza. Il giorno previsto diventa automaticamente il contratto usato dal calcolo, senza riavviare Home Assistant.
+La scadenza non disattiva automaticamente il contratto: espone lo stato `in_scadenza` o `scaduto` e i giorni residui, così un’automazione può inviare la notifica desiderata.\n\nUn contratto futuro resta inattivo fino alla sua data di decorrenza. Il giorno previsto diventa automaticamente il contratto usato dal calcolo, senza riavviare Home Assistant.
 
 Se una decorrenza cade a metà mese, la stima mensile viene suddivisa per giorni tra i contratti. Le quote fisse e il canone RAI vengono ripartiti con la stessa proporzione. Il record mensile conserva i segmenti e i contratti utilizzati.
 
@@ -70,15 +72,23 @@ Le bollette reali possono essere sostituite soltanto importando esplicitamente l
 
 ## Sensori principali
 
-Oltre al dettaglio economico e ai consumi, la versione 0.4.0 espone:
+Oltre al dettaglio economico e ai consumi, la versione 0.5.0 espone:
 
 - Riepilogo bolletta;
 - Contratto attivo;
 - Prossimo contratto;
 - Contratti configurati;
+- Stato scadenza contratto e Giorni alla scadenza del contratto;
+- Periodo componenti ARERA, con fonte, ultimo controllo ed eventuale errore negli attributi;
 - archivio delle stime e ultimo risultato del ricalcolo come attributi del sensore Bollette archiviate.
 
 Il sensore Riepilogo bolletta contiene gli attributi necessari alla futura card compatta ed espandibile.
+
+## Aggiornamento ARERA
+
+Se l’opzione è attiva, l’integrazione controlla una volta ogni 24 ore il prospetto ufficiale ARERA dell’anno corrente. Aggiorna automaticamente quota fissa di distribuzione, quota potenza, distribuzione variabile, oneri di sistema e CdispD.
+
+I dati validi vengono conservati nello storage di Home Assistant. In assenza di rete o in caso di modifica del formato ARERA, l’ultimo prospetto valido continua a essere usato; se la cache è vuota vengono usati i valori manuali configurati. La quota fissa di vendita, la potenza impegnata, accise, IVA e canone RAI non vengono sostituiti dal controllo ARERA.
 
 ## Tariffa indicizzata
 
@@ -117,7 +127,7 @@ Le quote fisse non vengono attribuite all'auto salvo attivazione dell'opzione de
 ## Limiti
 
 - La ripartizione di un mese di transizione usa una proporzione giornaliera dei consumi mensili; le bollette reali importate restano il riferimento definitivo.
-- CdispD e componenti ARERA devono essere aggiornati dalle opzioni quando cambiano.
+- Il recupero automatico dipende dalla disponibilità e dalla struttura del file ufficiale ARERA; la configurazione manuale resta sempre il ripiego.
 - La card Lovelace dedicata verrà sviluppata dopo la validazione del motore dei contratti.
 - L'integrazione è destinata alle forniture elettriche domestiche italiane.
 

@@ -96,16 +96,17 @@ async def async_migrate_entry(
     entry: ConfigEntry,
 ) -> bool:
     """Migra la configurazione precedente senza perdere l'archivio."""
-    if entry.version >= 2:
+    if entry.version >= 3:
         return True
 
     combined = {**entry.data, **entry.options}
     options = dict(entry.options)
-    options[CONF_CONTRACTS] = normalize_contracts(combined)
+    if entry.version < 2 or CONF_CONTRACTS not in options:
+        options[CONF_CONTRACTS] = normalize_contracts(combined)
     hass.config_entries.async_update_entry(
         entry,
         options=options,
-        version=2,
+        version=3,
     )
     return True
 

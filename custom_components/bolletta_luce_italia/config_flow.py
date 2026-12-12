@@ -106,6 +106,16 @@ def _contract_schema(
                 date.today().isoformat(),
             ),
         ): selector.DateSelector(),
+        vol.Optional(
+            CONF_CONTRACT_VALID_UNTIL,
+            description={
+                "suggested_value": values.get(CONF_CONTRACT_VALID_UNTIL)
+            },
+        ): selector.DateSelector(),
+        vol.Required(
+            CONF_EXPIRY_WARNING_DAYS,
+            default=_value(values, CONF_EXPIRY_WARNING_DAYS),
+        ): _number(1, 365, 1),
         vol.Required(
             CONF_RECALCULATE_HISTORY,
             default=values.get(CONF_RECALCULATE_HISTORY, True),
@@ -188,6 +198,10 @@ def _tariff_schema(values: dict[str, Any]) -> vol.Schema:
 
 def _network_schema(values: dict[str, Any]) -> vol.Schema:
     fields: dict[Any, Any] = {
+        vol.Required(
+            CONF_ARERA_AUTO_UPDATE,
+            default=_value(values, CONF_ARERA_AUTO_UPDATE),
+        ): selector.BooleanSelector(),
         vol.Required(
             CONF_SALES_FIXED_YEAR,
             default=_value(values, CONF_SALES_FIXED_YEAR),
@@ -317,9 +331,13 @@ class _WizardMixin:
     ) -> bool:
         values = dict(user_input)
         go_back = bool(values.pop(CONF_GO_BACK, False))
-        valid_from = values.get(CONF_CONTRACT_VALID_FROM)
-        if isinstance(valid_from, date):
-            values[CONF_CONTRACT_VALID_FROM] = valid_from.isoformat()
+        for date_key in (
+            CONF_CONTRACT_VALID_FROM,
+            CONF_CONTRACT_VALID_UNTIL,
+        ):
+            date_value = values.get(date_key)
+            if isinstance(date_value, date):
+                values[date_key] = date_value.isoformat()
         for key in optional_keys:
             if key not in values:
                 self._data.pop(key, None)
@@ -331,16 +349,26 @@ class _WizardMixin:
         user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         self._ensure_data()
+        errors: dict[str, str] = {}
         if user_input is not None:
-            if self._store(user_input) and self._is_options:
+            if self._store(
+                user_input,
+                (CONF_CONTRACT_VALID_UNTIL,),
+            ) and self._is_options:
                 return await self.async_step_contract_select()
-            return await self.async_step_sources()
+            valid_from = self._data.get(CONF_CONTRACT_VALID_FROM)
+            valid_until = self._data.get(CONF_CONTRACT_VALID_UNTIL)
+            if valid_until and valid_until < valid_from:
+                errors["base"] = "expiry_before_start"
+            else:
+                return await self.async_step_sources()
         return self.async_show_form(
             step_id="contract",
             data_schema=_contract_schema(
                 self._data,
                 include_back=self._is_options,
             ),
+            errors=errors,
         )
 
     async def async_step_sources(
@@ -452,7 +480,7 @@ class BollettaLuceItaliaConfigFlow(
 ):
     """Crea una nuova configurazione."""
 
-    VERSION = 2
+    VERSION = 3
 
     async def async_step_user(
         self,
@@ -518,6 +546,8 @@ class BollettaLuceItaliaOptionsFlow(
                     CONF_CONTRACT_PROVIDER: active["provider"],
                     CONF_CONTRACT_OFFER: active["offer"],
                     CONF_CONTRACT_VALID_FROM: date.today().isoformat(),
+                    CONF_CONTRACT_VALID_UNTIL: None,
+                    CONF_EXPIRY_WARNING_DAYS: 60,
                     CONF_RECALCULATE_HISTORY: True,
                 }
             else:
@@ -532,6 +562,10 @@ class BollettaLuceItaliaOptionsFlow(
                     CONF_CONTRACT_PROVIDER: selected["provider"],
                     CONF_CONTRACT_OFFER: selected["offer"],
                     CONF_CONTRACT_VALID_FROM: selected["valid_from"],
+                    CONF_CONTRACT_VALID_UNTIL: selected.get("valid_until"),
+                    CONF_EXPIRY_WARNING_DAYS: selected.get(
+                        "expiry_warning_days", 60
+                    ),
                     CONF_RECALCULATE_HISTORY: True,
                 }
             return await self.async_step_contract()

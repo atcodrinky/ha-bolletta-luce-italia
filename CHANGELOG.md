@@ -4,6 +4,29 @@ Tutte le modifiche rilevanti di Bolletta Luce Italia sono documentate in questo 
 
 Il progetto usa il versionamento semantico e i tag nel formato \`vMAJOR.MINOR.PATCH\`.
 
+## [0.5.0] - 2026-12-12
+
+### Aggiunto
+
+- Data di scadenza facoltativa per ogni contratto e soglia di preavviso configurabile.
+- Sensori Stato scadenza contratto e Giorni alla scadenza del contratto, utilizzabili nelle automazioni.
+- Controllo automatico giornaliero del prospetto ufficiale ARERA.
+- Cache locale dei valori ARERA con periodo, fonte, ultimo controllo, ultimo successo ed eventuale errore.
+- Sensore Periodo componenti ARERA con dettaglio dei valori applicati.
+- Test del parser dei prospetti ARERA e della logica di scadenza.
+
+### Modificato
+
+- Le componenti regolate ARERA hanno priorità sui valori manuali quando è disponibile un prospetto valido.
+- I valori manuali restano il ripiego in assenza di cache, rete o compatibilità del file.
+- Il ricalcolo delle stime usa il prospetto ARERA più recente non successivo al mese elaborato.
+- Migrazione della configurazione alla versione 3 senza modificare storage, entità o bollette importate.
+
+### Sicurezza dei dati
+
+- Il controllo scarica esclusivamente prospetti tariffari pubblici ARERA.
+- Nessun dato del contratto dell’utente viene inviato ad ARERA o ad altri servizi.
+
 ## [0.4.0] - 2026-12-11
 
 ### Aggiunto

@@ -4,6 +4,16 @@ Tutte le modifiche rilevanti di Bolletta Luce Italia sono documentate in questo 
 
 Il progetto usa il versionamento semantico e i tag nel formato \`vMAJOR.MINOR.PATCH\`.
 
+## [0.6.1] - 2026-12-12
+
+### Corretto
+
+- L’editor grafico mantiene il cursore e consente di modificare titolo ed entità.
+- Il logo dell’integrazione viene mostrato nell’intestazione della card.
+- Aggiunti i grafici annuali dei consumi mensili F1/F2/F3 e del totale bolletta.
+- Il mese della stima e il periodo ARERA sono visualizzati come mese esteso e anno.
+- Decorrenza, scadenza e date di aggiornamento usano il formato italiano giorno/mese/anno.
+
 ## [0.6.0] - 2026-12-12
 
 ### Aggiunto

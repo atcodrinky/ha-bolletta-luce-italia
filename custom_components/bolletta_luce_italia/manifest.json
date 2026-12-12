@@ -1,6 +1,11 @@
 {
   "domain": "bolletta_luce_italia",
   "name": "Bolletta Luce Italia",
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "lovelace"
+  ],
   "codeowners": [
     "@atcodrinky"
   ],
@@ -8,10 +13,5 @@
   "documentation": "https://github.com/atcodrinky/ha-bolletta-luce-italia",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/atcodrinky/ha-bolletta-luce-italia/issues",
-  "version": "0.6.0",
-  "after_dependencies": [
-    "frontend",
-    "http",
-    "lovelace"
-  ]
+  "version": "0.6.0"
 }

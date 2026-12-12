@@ -4,6 +4,21 @@ Tutte le modifiche rilevanti di Bolletta Luce Italia sono documentate in questo 
 
 Il progetto usa il versionamento semantico e i tag nel formato \`vMAJOR.MINOR.PATCH\`.
 
+## [0.6.0] - 2026-12-12
+
+### Aggiunto
+
+- Card Lovelace inclusa e registrata automaticamente dall’integrazione.
+- Editor grafico per selezionare il sensore riepilogo, il titolo, il colore e le sezioni visibili.
+- Vista compatta con stima, consumi, costo medio e quote fisse.
+- Dettagli espandibili per fasce, costi, contratto, scadenza, ARERA e ricarica auto.
+- Configurazione YAML minima documentata nel README.
+
+### Modificato
+
+- La card usa esclusivamente il sensore Riepilogo bolletta e non dipende da uno specifico contatore.
+- Le statistiche dell’integrazione Contatore Letture restano compatibili e indipendenti.
+
 ## [0.5.0] - 2026-12-12
 
 ### Aggiunto

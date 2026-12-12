@@ -80,6 +80,8 @@ SUMMARY_ATTRIBUTES = (
     "latest_real_total",
     "latest_amount_due",
     "deviation",
+    "invoice_archive",
+    "estimate_archive",
 )
 
 SENSORS: tuple[BillSensorDescription, ...] = (
@@ -327,7 +329,7 @@ class BillSensor(CoordinatorEntity[BillCoordinator], SensorEntity):
             ),
             manufacturer="Bolletta Luce Italia",
             model="Calcolatore bolletta elettrica",
-            sw_version="0.5.0",
+            sw_version="0.6.1",
         )
 
     @property

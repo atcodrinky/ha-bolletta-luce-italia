@@ -79,7 +79,7 @@ La card viene inclusa e registrata automaticamente dall’integrazione. Dalla da
 3. selezionare il sensore **Riepilogo bolletta**;
 4. scegliere dall’editor quali sezioni mostrare.
 
-La card visualizza stima mensile, consumi, costo medio, quote fisse e, nei dettagli espandibili, fasce, voci di costo, contratto, scadenza, ARERA e ricarica auto. Tutte le sezioni sono facoltative.
+La card visualizza il logo dell’integrazione, stima mensile, consumi, costo medio, quote fisse e, nei dettagli espandibili, grafici annuali, fasce, voci di costo, contratto, scadenza, ARERA e ricarica auto. Tutte le sezioni sono facoltative.
 
 Configurazione YAML minima:
 

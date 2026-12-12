@@ -69,6 +69,11 @@ SUMMARY_ATTRIBUTES = (
     "contract_provider",
     "contract_offer",
     "contract_valid_from",
+    "contract_valid_until",
+    "contract_days_to_expiry",
+    "contract_expiry_status",
+    "arera_period",
+    "arera_last_success",
     "next_contract",
     "next_contract_valid_from",
     "latest_invoice_month",
@@ -91,8 +96,42 @@ SENSORS: tuple[BillSensorDescription, ...] = (
             "contract_provider",
             "contract_offer",
             "contract_valid_from",
+            "contract_valid_until",
+            "contract_days_to_expiry",
+            "contract_expiry_status",
+            "contract_expiry_warning_days",
             "contract_count",
             "contracts_summary",
+        ),
+    ),
+    BillSensorDescription(
+        key="contract_expiry_status",
+        name="Stato scadenza contratto",
+        attribute_keys=(
+            "contract_valid_until",
+            "contract_days_to_expiry",
+            "contract_expiry_warning_days",
+            "contract_provider",
+            "contract_offer",
+        ),
+    ),
+    BillSensorDescription(
+        key="contract_days_to_expiry",
+        name="Giorni alla scadenza del contratto",
+        native_unit_of_measurement="d",
+        state_class=SensorStateClass.MEASUREMENT,
+        attribute_keys=("contract_valid_until", "contract_expiry_status"),
+    ),
+    BillSensorDescription(
+        key="arera_period",
+        name="Periodo componenti ARERA",
+        attribute_keys=(
+            "arera_auto_update",
+            "arera_source",
+            "arera_last_check",
+            "arera_last_success",
+            "arera_last_error",
+            "arera_values",
         ),
     ),
     BillSensorDescription(
@@ -288,7 +327,7 @@ class BillSensor(CoordinatorEntity[BillCoordinator], SensorEntity):
             ),
             manufacturer="Bolletta Luce Italia",
             model="Calcolatore bolletta elettrica",
-            sw_version="0.4.0",
+            sw_version="0.5.0",
         )
 
     @property

@@ -10,6 +10,8 @@ from .const import (
     CONF_CONTRACT_OFFER,
     CONF_CONTRACT_PROVIDER,
     CONF_CONTRACT_VALID_FROM,
+    CONF_CONTRACT_VALID_UNTIL,
+    CONF_EXPIRY_WARNING_DAYS,
     CONF_CONTRACTS,
     CONF_NAME,
     CONTRACT_CONFIG_KEYS,
@@ -62,11 +64,16 @@ def build_contract(
         or "Fornitore"
     ).strip()
     offer = str(values.get(CONF_CONTRACT_OFFER) or "Offerta").strip()
+    valid_until = values.get(CONF_CONTRACT_VALID_UNTIL)
+    valid_until = _iso_date(valid_until, "") if valid_until else None
+    warning_days = int(values.get(CONF_EXPIRY_WARNING_DAYS, 60))
     return {
         "id": _contract_id(valid_from, provider, offer),
         "provider": provider,
         "offer": offer,
         "valid_from": valid_from,
+        "valid_until": valid_until,
+        "expiry_warning_days": warning_days,
         "config": contract_config(values),
     }
 
@@ -82,6 +89,9 @@ def normalize_contracts(values: dict[str, Any]) -> list[dict[str, Any]]:
             valid_from = _iso_date(raw.get("valid_from"))
             provider = str(raw.get("provider") or "Fornitore").strip()
             offer = str(raw.get("offer") or "Offerta").strip()
+            valid_until = raw.get("valid_until")
+            valid_until = _iso_date(valid_until, "") if valid_until else None
+            warning_days = int(raw.get("expiry_warning_days", 60))
             raw_config = raw.get("config")
             if not isinstance(raw_config, dict):
                 continue
@@ -93,6 +103,8 @@ def normalize_contracts(values: dict[str, Any]) -> list[dict[str, Any]]:
                     "provider": provider,
                     "offer": offer,
                     "valid_from": valid_from,
+                    "valid_until": valid_until,
+                    "expiry_warning_days": warning_days,
                     "config": contract_config(merged),
                 }
             )
@@ -194,3 +206,33 @@ def month_segments(
     for group in groups:
         group["fraction"] = group["days"] / days_in_month
     return groups
+
+
+def days_to_expiry(
+    contract: dict[str, Any] | None,
+    when: date,
+) -> int | None:
+    """Giorni mancanti alla scadenza, negativi dopo la scadenza."""
+    if not contract or not contract.get("valid_until"):
+        return None
+    try:
+        expiry = date.fromisoformat(str(contract["valid_until"]))
+    except ValueError:
+        return None
+    return (expiry - when).days
+
+
+def expiry_status(
+    contract: dict[str, Any] | None,
+    when: date,
+) -> str:
+    """Stato leggibile della scadenza contrattuale."""
+    remaining = days_to_expiry(contract, when)
+    if remaining is None:
+        return "non_configurata"
+    if remaining < 0:
+        return "scaduto"
+    warning = int((contract or {}).get("expiry_warning_days", 60))
+    if remaining <= warning:
+        return "in_scadenza"
+    return "valido"

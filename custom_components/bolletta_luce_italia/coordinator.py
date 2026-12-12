@@ -14,10 +14,13 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.util import dt as dt_util
 
 from .archive import BillArchive
+from .arera import async_fetch_arera, regulated_values_for_month
 from .calculator import calculate_prorated
 from .const import *  # noqa: F403
 from .contracts import (
+    days_to_expiry,
     describe_contract,
+    expiry_status,
     next_contract,
     month_segments,
     normalize_contracts,
@@ -87,9 +90,39 @@ class BillCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 f"Valore non numerico: {entity_id}"
             ) from err
 
+    async def _async_refresh_arera(self, now: Any) -> None:
+        """Controlla ARERA al massimo una volta ogni 24 ore."""
+        if not self.base_config.get(CONF_ARERA_AUTO_UPDATE, True):  # noqa: F405
+            return
+        arera = self.archive.data.get("arera", {})
+        last_check_raw = arera.get("last_check")
+        last_check = (
+            dt_util.parse_datetime(last_check_raw)
+            if isinstance(last_check_raw, str)
+            else None
+        )
+        if last_check and now - last_check < timedelta(hours=24):
+            return
+        checked_at = now.isoformat()
+        try:
+            result = await async_fetch_arera(self.hass, now.date())
+        except Exception as err:  # noqa: BLE001
+            self.logger.warning("Aggiornamento ARERA non riuscito: %s", err)
+            await self.archive.async_store_arera(
+                None,
+                checked_at=checked_at,
+                error=str(err),
+            )
+        else:
+            await self.archive.async_store_arera(
+                result,
+                checked_at=checked_at,
+            )
+
     async def _async_update_data(self) -> dict[str, Any]:
         base = self.base_config
         now = dt_util.now()
+        await self._async_refresh_arera(now)
         cfg, active_contract = resolve_contract(base, now.date())
         contracts = normalize_contracts(base)
         following_contract = next_contract(contracts, now.date())
@@ -144,11 +177,15 @@ class BillCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             now.year,
             now.month,
         )
+        arera_period, regulated = regulated_values_for_month(
+            self.archive.data.get("arera"), month_key
+        )
         result = calculate_prorated(
             values,
             base,
             segments,
             now.month,
+            regulated_override=regulated,
         )
         result["contract_segments"] = [
             {
@@ -176,6 +213,16 @@ class BillCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "contract_provider": active_contract["provider"],
                 "contract_offer": active_contract["offer"],
                 "contract_valid_from": active_contract["valid_from"],
+                "contract_valid_until": active_contract.get("valid_until"),
+                "contract_days_to_expiry": days_to_expiry(
+                    active_contract, now.date()
+                ),
+                "contract_expiry_status": expiry_status(
+                    active_contract, now.date()
+                ),
+                "contract_expiry_warning_days": active_contract.get(
+                    "expiry_warning_days", 60
+                ),
                 "contract_count": len(contracts),
                 "contracts_summary": [
                     {
@@ -183,6 +230,10 @@ class BillCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         "provider": item["provider"],
                         "offer": item["offer"],
                         "valid_from": item["valid_from"],
+                        "valid_until": item.get("valid_until"),
+                        "expiry_warning_days": item.get(
+                            "expiry_warning_days", 60
+                        ),
                     }
                     for item in contracts
                 ],
@@ -198,6 +249,26 @@ class BillCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "next_contract_valid_from": following_contract["valid_from"]
                 if following_contract
                 else None,
+                "arera_auto_update": base.get(
+                    CONF_ARERA_AUTO_UPDATE, True
+                ),
+                "arera_period": arera_period,
+                "arera_source": (
+                    self.archive.data.get("arera", {})
+                    .get("periods", {})
+                    .get(arera_period or "", {})
+                    .get("source_url")
+                ),
+                "arera_last_check": self.archive.data.get(
+                    "arera", {}
+                ).get("last_check"),
+                "arera_last_success": self.archive.data.get(
+                    "arera", {}
+                ).get("last_success"),
+                "arera_last_error": self.archive.data.get(
+                    "arera", {}
+                ).get("last_error"),
+                "arera_values": regulated,
             }
         )
 

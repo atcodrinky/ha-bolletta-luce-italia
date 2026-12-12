@@ -4,11 +4,13 @@
     "step": {
       "contract": {
         "title": "Contratto e decorrenza — 1/6",
-        "description": "Indica fornitore, offerta e data dalla quale applicare questi parametri. Una decorrenza futura non modifica il contratto attivo fino al giorno indicato.",
+        "description": "Indica fornitore, offerta, decorrenza e l’eventuale scadenza. La soglia di preavviso espone entità utilizzabili nelle automazioni.",
         "data": {
           "contract_provider": "Fornitore",
           "contract_offer": "Nome offerta",
           "contract_valid_from": "Data di decorrenza",
+          "contract_valid_until": "Data di scadenza (facoltativa)",
+          "expiry_warning_days": "Preavviso scadenza (giorni)",
           "recalculate_history": "Ricalcola le stime archiviate compatibili",
           "_go_back": "Torna alla pagina precedente"
         }
@@ -44,8 +46,9 @@
       },
       "network": {
         "title": "Rete e quote fisse — 4/6",
-        "description": "Inserisci le componenti di vendita, distribuzione, potenza e oneri applicabili dalla decorrenza del contratto.",
+        "description": "L’aggiornamento ARERA applica automaticamente le componenti regolate. I valori manuali restano disponibili come riserva se il controllo non è attivo o non ha ancora prodotto dati.",
         "data": {
+          "arera_auto_update": "Aggiorna automaticamente le componenti regolate da ARERA",
           "sales_fixed_year": "Quota fissa vendita annua (€)",
           "distribution_fixed_year": "Quota fissa distribuzione annua (€)",
           "power_rate_year": "Quota potenza annua per kW (€)",
@@ -82,7 +85,8 @@
     },
     "error": {
       "pun_required": "Per una tariffa indicizzata devi indicare tutti e tre i sensori PUN.",
-      "ev_grid_required": "Per la ripartizione auto devi indicare il sensore dell’energia wallbox prelevata dalla rete."
+      "ev_grid_required": "Per la ripartizione auto devi indicare il sensore dell’energia wallbox prelevata dalla rete.",
+      "expiry_before_start": "La data di scadenza non può precedere la decorrenza."
     },
     "abort": {}
   },
@@ -90,11 +94,13 @@
     "step": {
       "contract": {
         "title": "Contratto e decorrenza — 2/7",
-        "description": "Indica fornitore, offerta e data dalla quale applicare questi parametri. Una decorrenza futura non modifica il contratto attivo fino al giorno indicato.",
+        "description": "Indica fornitore, offerta, decorrenza e l’eventuale scadenza. La soglia di preavviso espone entità utilizzabili nelle automazioni.",
         "data": {
           "contract_provider": "Fornitore",
           "contract_offer": "Nome offerta",
           "contract_valid_from": "Data di decorrenza",
+          "contract_valid_until": "Data di scadenza (facoltativa)",
+          "expiry_warning_days": "Preavviso scadenza (giorni)",
           "recalculate_history": "Ricalcola le stime archiviate compatibili",
           "_go_back": "Torna alla pagina precedente"
         }
@@ -130,8 +136,9 @@
       },
       "network": {
         "title": "Rete e quote fisse — 5/7",
-        "description": "Inserisci le componenti di vendita, distribuzione, potenza e oneri applicabili dalla decorrenza del contratto.",
+        "description": "L’aggiornamento ARERA applica automaticamente le componenti regolate. I valori manuali restano disponibili come riserva se il controllo non è attivo o non ha ancora prodotto dati.",
         "data": {
+          "arera_auto_update": "Aggiorna automaticamente le componenti regolate da ARERA",
           "sales_fixed_year": "Quota fissa vendita annua (€)",
           "distribution_fixed_year": "Quota fissa distribuzione annua (€)",
           "power_rate_year": "Quota potenza annua per kW (€)",
@@ -175,7 +182,8 @@
     },
     "error": {
       "pun_required": "Per una tariffa indicizzata devi indicare tutti e tre i sensori PUN.",
-      "ev_grid_required": "Per la ripartizione auto devi indicare il sensore dell’energia wallbox prelevata dalla rete."
+      "ev_grid_required": "Per la ripartizione auto devi indicare il sensore dell’energia wallbox prelevata dalla rete.",
+      "expiry_before_start": "La data di scadenza non può precedere la decorrenza."
     }
   },
   "services": {

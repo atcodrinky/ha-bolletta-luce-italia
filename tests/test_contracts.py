@@ -101,6 +101,28 @@ class ContractTests(unittest.TestCase):
             1.0,
         )
 
+    def test_contract_expiry_status(self):
+        item = contracts.build_contract(
+            {
+                **self.base(),
+                const.CONF_CONTRACT_VALID_FROM: "2026-01-01",
+                const.CONF_CONTRACT_VALID_UNTIL: "2026-12-31",
+                const.CONF_EXPIRY_WARNING_DAYS: 60,
+            }
+        )
+        self.assertEqual(
+            contracts.expiry_status(item, contracts.date(2026, 11, 15)),
+            "in_scadenza",
+        )
+        self.assertEqual(
+            contracts.days_to_expiry(item, contracts.date(2026, 12, 31)),
+            0,
+        )
+        self.assertEqual(
+            contracts.expiry_status(item, contracts.date(2027, 1, 1)),
+            "scaduto",
+        )
+
     def test_prorated_parts_keep_total_energy(self):
         config = self.base()
         first = calculator.calculate(

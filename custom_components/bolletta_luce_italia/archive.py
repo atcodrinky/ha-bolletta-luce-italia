@@ -17,6 +17,7 @@ from .const import (
     TARIFF_FIXED,
 )
 from .contracts import month_segments, normalize_contracts
+from .arera import regulated_values_for_month
 
 _ENERGY_KEYS = {"energy", "energy_f1", "energy_f2", "energy_f3"}
 _MONEY_KEYS = {
@@ -46,6 +47,7 @@ class BillArchive:
             "months": {},
             "invoices": {},
             "backups": [],
+            "arera": {"periods": {}},
         }
 
     async def async_load(self) -> None:
@@ -55,6 +57,8 @@ class BillArchive:
         self.data.setdefault("months", {})
         self.data.setdefault("invoices", {})
         self.data.setdefault("backups", [])
+        self.data.setdefault("arera", {"periods": {}})
+        self.data["arera"].setdefault("periods", {})
 
     async def async_save(self) -> None:
         await self._store.async_save(self.data)
@@ -127,6 +131,11 @@ class BillArchive:
                 contract = segment["contract"]
                 segment_config = dict(config)
                 segment_config.update(contract["config"])
+                arera_period, regulated = regulated_values_for_month(
+                    self.data.get("arera"), month_key
+                )
+                if regulated:
+                    segment_config.update(regulated)
                 fraction = float(segment["fraction"])
                 segment_energies = [value * fraction for value in energies]
                 is_fixed = (
@@ -175,6 +184,7 @@ class BillArchive:
                     "contract_provider": used_contracts[-1]["provider"],
                     "contract_offer": used_contracts[-1]["offer"],
                     "contract_valid_from": used_contracts[-1]["valid_from"],
+                    "arera_period": arera_period,
                     "recalculated_at": datetime.now(
                         timezone.utc
                     ).isoformat(),
@@ -200,6 +210,32 @@ class BillArchive:
             "protected": len(invoices),
             "skipped": skipped,
         }
+
+    async def async_store_arera(
+        self,
+        result: dict[str, Any] | None,
+        *,
+        checked_at: str,
+        error: str | None = None,
+    ) -> None:
+        """Salva il controllo ARERA e conserva l'ultimo dato valido."""
+        arera = self.data.setdefault("arera", {"periods": {}})
+        arera["last_check"] = checked_at
+        if result:
+            period = result["period"]
+            arera.setdefault("periods", {})[period] = {
+                "values": result["values"],
+                "source_url": result["source_url"],
+                "fetched_at": checked_at,
+            }
+            arera["last_success"] = checked_at
+            arera["last_error"] = None
+            arera["periods"] = dict(
+                sorted(arera["periods"].items())[-36:]
+            )
+        elif error:
+            arera["last_error"] = error
+        await self.async_save()
 
     def _set_invoice(
         self,
